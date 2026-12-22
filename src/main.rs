@@ -92,7 +92,15 @@ impl Snake {
     fn score(&mut self) {
         self.score += 1;
     }
-        
+
+    fn check_body_collision(&self) -> bool {
+        self.tails.iter().any(|tail| {
+            self.pos.x < tail.pos.x + TILE_SIZE
+                && self.pos.x + TILE_SIZE > tail.pos.x
+                && self.pos.y + TILE_SIZE < tail.pos.y + TILE_SIZE
+                && self.pos.y + TILE_SIZE > tail.pos.y
+        })
+    }
 
     fn mv(&mut self, delta: f32) {
 
@@ -109,12 +117,8 @@ impl Snake {
 
         for tail in self.tails.iter_mut() {
             std::mem::swap(&mut tail.pos, &mut previus_position);
-
-            if check_collision(&self.pos, &tail.pos) {
-                println!("head pos: ({}, {})", self.pos.x, self.pos.y); 
-                println!("tail pos: ({}, {})", tail.pos.x, tail.pos.y); 
-            }
         }
+        self.check_body_collision();
     }
 
     fn mv_head(&mut self, delta: f32) {
@@ -174,7 +178,7 @@ impl Snake {
     }
 
     fn ate_apple(&mut self, apple: &mut Apple) {
-        if check_collision(&self.pos, &apple.pos) {
+        if check_collision(&self.pos, &apple.pos, TILE_SIZE - APPLE_SIZE) {
             apple.consumed = true;
             self.grow();
             self.score();
@@ -183,9 +187,9 @@ impl Snake {
 
 }
 
-fn check_collision(rect1_pos: &Position, rect2_pos: &Position) -> bool {
-    if rect1_pos.x - APPLE_SIZE < rect2_pos.x && rect1_pos.y - APPLE_SIZE < rect2_pos.y
-       && rect1_pos.x + APPLE_SIZE > rect2_pos.x && rect1_pos.y + APPLE_SIZE > rect2_pos.y {
+fn check_collision(rect1_pos: &Position, rect2_pos: &Position, size: f32) -> bool {
+    if rect1_pos.x - size < rect2_pos.x && rect1_pos.y - size < rect2_pos.y
+       && rect1_pos.x + size > rect2_pos.x && rect1_pos.y + size > rect2_pos.y {
         true 
     } else {
         false
@@ -229,6 +233,10 @@ async fn main() {
         snake.mv(delta);
 
         snake.check_bounderies();
+
+        if snake.check_body_collision() {
+            println!("collide");
+        }
 
         next_frame().await
     }
